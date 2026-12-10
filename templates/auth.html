@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masuk — STUDYSPACE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="auth-body">
+    <main class="auth-card fade-in">
+        <div class="brand-header">
+            <span class="brand-badge">✦ Platform Belajar SMP & SMA</span>
+            <h1>STUDYSPACE</h1>
+            <p id="auth-subtitle">Masuk untuk mulai mengatur jadwal, tugas, dan catatanmu.</p>
+        </div>
+
+        <div class="auth-tabs" role="tablist">
+            <button type="button" class="tab-btn active" id="tab-login" onclick="switchAuthTab('login')">Masuk</button>
+            <button type="button" class="tab-btn" id="tab-register" onclick="switchAuthTab('register')">Buat Akun</button>
+        </div>
+
+        <div id="auth-alert" class="alert hidden" role="alert"></div>
+
+        <!-- Form Login -->
+        <form id="login-form" onsubmit="handleLogin(event)">
+            <div class="form-group">
+                <label for="login-username">Username</label>
+                <input type="text" id="login-username" placeholder="contoh: rina_belajar" required autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label for="login-password">Password</label>
+                <div class="password-wrapper">
+                    <input type="password" id="login-password" placeholder="Masukkan password" required autocomplete="current-password">
+                    <button type="button" class="toggle-pw" onclick="togglePassword('login-password', this)" aria-label="Tampilkan atau sembunyikan password">Lihat</button>
+                </div>
+            </div>
+            <button type="submit" class="btn-primary full-width">Masuk ke Dashboard</button>
+        </form>
+
+        <!-- Form Register (Tanpa meminta data pribadi sensitif seperti email/no HP/alamat) -->
+        <form id="register-form" class="hidden" onsubmit="handleRegister(event)">
+            <div class="form-group">
+                <label for="reg-name">Nama Panggilan</label>
+                <input type="text" id="reg-name" placeholder="Nama yang tampil di sapaan" required>
+            </div>
+            <div class="form-group">
+                <label for="reg-level">Jenjang Sekolah</label>
+                <select id="reg-level">
+                    <option value="SMP">SMP / MTs</option>
+                    <option value="SMA" selected>SMA / SMK / MA</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="reg-username">Username</label>
+                <input type="text" id="reg-username" placeholder="Buat username unik" required autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label for="reg-password">Password (Minimal 6 karakter)</label>
+                <div class="password-wrapper">
+                    <input type="password" id="reg-password" minlength="6" placeholder="Buat password aman" required autocomplete="new-password">
+                    <button type="button" class="toggle-pw" onclick="togglePassword('reg-password', this)" aria-label="Tampilkan atau sembunyikan password">Lihat</button>
+                </div>
+            </div>
+            <button type="submit" class="btn-primary full-width">Daftar & Mulai Belajar</button>
+        </form>
+    </main>
+
+    <script>
+        function switchAuthTab(mode) {
+            const isLogin = mode === 'login';
+            document.getElementById('login-form').classList.toggle('hidden', !isLogin);
+            document.getElementById('register-form').classList.toggle('hidden', isLogin);
+            document.getElementById('tab-login').classList.toggle('active', isLogin);
+            document.getElementById('tab-register').classList.toggle('active', !isLogin);
+            document.getElementById('auth-subtitle').textContent = isLogin
+                ? 'Masuk untuk mulai mengatur jadwal, tugas, dan catatanmu.'
+                : 'Buat akun tanpa perlu email atau nomor telepon.';
+            document.getElementById('auth-alert').classList.add('hidden');
+        }
+
+        function togglePassword(inputId, btn) {
+            const input = document.getElementById(inputId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                btn.textContent = 'Sembunyikan';
+            } else {
+                input.type = 'password';
+                btn.textContent = 'Lihat';
+            }
+        }
+
+        function showAlert(msg) {
+            const alertBox = document.getElementById('auth-alert');
+            alertBox.textContent = msg;
+            alertBox.classList.remove('hidden');
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const res = await fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    username: document.getElementById('login-username').value,
+                    password: document.getElementById('login-password').value
+                })
+            });
+            const data = await res.json();
+            if (res.ok) window.location.href = '/';
+            else showAlert(data.error);
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            const res = await fetch('/api/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    display_name: document.getElementById('reg-name').value,
+                    level: document.getElementById('reg-level').value,
+                    username: document.getElementById('reg-username').value,
+                    password: document.getElementById('reg-password').value
+                })
+            });
+            const data = await res.json();
+            if (res.ok) window.location.href = '/';
+            else showAlert(data.error);
+        }
+    </script>
+</body>
+</html>
