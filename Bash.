@@ -1,0 +1,6 @@
+git init
+git add .
+git commit -m "Initial commit: STUDYSPACE MVP dengan Flask & SQLite"
+git branch -M main
+git remote add origin https://github.com/username-kamu/studyspace.git
+git push -u origin main
