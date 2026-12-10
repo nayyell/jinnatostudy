@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="{{ user.theme }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STUDYSPACE — Ruang Belajar Pelajar</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Mobile Header -->
+        <header class="mobile-topbar">
+            <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Buka Menu">☰</button>
+            <span class="logo-text">STUDYSPACE</span>
+        </header>
+
+        <!-- Sidebar Navigasi -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">✦ STUDYSPACE</div>
+                <span class="badge-level">{{ user.level }}</span>
+            </div>
+
+            <nav class="sidebar-nav" aria-label="Menu Utama">
+                <button class="nav-item active" data-target="dashboard" onclick="navigate('dashboard')">🏠 Dashboard</button>
+                <button class="nav-item" data-target="tasks" onclick="navigate('tasks')">✅ Tugas</button>
+                <button class="nav-item" data-target="schedule" onclick="navigate('schedule')">📅 Jadwal</button>
+                <button class="nav-item" data-target="notes" onclick="navigate('notes')">📝 Catatan</button>
+                <button class="nav-item" data-target="quiz" onclick="navigate('quiz')">🧠 Kuis</button>
+                <button class="nav-item" data-target="pomodoro" onclick="navigate('pomodoro')">⏱️ Study Timer</button>
+                <button class="nav-item" data-target="resources" onclick="navigate('resources')">📚 Sumber Belajar</button>
+                <button class="nav-item" data-target="settings" onclick="navigate('settings')">⚙️ Pengaturan</button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="/logout" class="btn-logout">🚪 Keluar (Logout)</a>
+            </div>
+        </aside>
+
+        <!-- Konten Utama -->
+        <main class="main-content">
+            <!-- 1. DASHBOARD -->
+            <section id="sec-dashboard" class="page-section active fade-in">
+                <div class="welcome-banner card">
+                    <div>
+                        <p class="date-label" id="today-date"></p>
+                        <h1>Halo, <span id="user-greeting-name">{{ user.display_name }}</span>! 👋</h1>
+                        <p>Siap menyelesaikan target belajarmu hari ini? Tetap konsisten sedikit demi sedikit.</p>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="card stat-card bg-lavender">
+                        <h3>Tugas Aktif</h3>
+                        <p class="stat-number" id="stat-tasks">0</p>
+                    </div>
+                    <div class="card stat-card bg-blue">
+                        <h3>Jadwal Hari Ini</h3>
+                        <p class="stat-number" id="stat-schedules">0</p>
+                    </div>
+                    <div class="card stat-card bg-pink">
+                        <h3>Total Catatan</h3>
+                        <p class="stat-number" id="stat-notes">0</p>
+                    </div>
+                </div>
+
+                <div class="dashboard-two-col">
+                    <div class="card">
+                        <h2>📌 Prioritas Tugas Terdekat</h2>
+                        <ul id="dash-task-list" class="clean-list"></ul>
+                    </div>
+                    <div class="card">
+                        <h2>🗓️ Pelajaran Hari Ini</h2>
+                        <ul id="dash-sched-list" class="clean-list"></ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. TO-DO LIST TUGAS -->
+            <section id="sec-tasks" class="page-section fade-in">
+                <div class="section-header">
+                    <h1>✅ Daftar Tugas Sekolah</h1>
+                </div>
+                <form class="card inline-form" onsubmit="addTask(event)">
+                    <input type="text" id="task-title" placeholder="Nama tugas (misal: Latihan Soal Aljabar)" required>
+                    <input type="text" id="task-subject" placeholder="Mata pelajaran" required>
+                    <input type="date" id="task-due">
+                    <button type="submit" class="btn-primary">+ Tambah</button>
+                </form>
+                <div class="card">
+                    <ul id="full-task-list" class="task-list"></ul>
+                </div>
+            </section>
+
+            <!-- 3. KALENDER & JADWAL PELAJARAN -->
+            <section id="sec-schedule" class="page-section fade-in">
+                <div class="section-header">
+                    <h1>📅 Kalender & Jadwal Pelajaran</h1>
+                </div>
+                <div class="calendar-strip card" id="calendar-strip"></div>
+
+                <form class="card inline-form" onsubmit="addSchedule(event)">
+                    <select id="sched-day">
+                        <option value="Senin">Senin</option>
+                        <option value="Selasa">Selasa</option>
+                        <option value="Rabu">Rabu</option>
+                        <option value="Kamis">Kamis</option>
+                        <option value="Jumat">Jumat</option>
+                        <option value="Sabtu">Sabtu</option>
+                    </select>
+                    <input type="text" id="sched-time" placeholder="Jam (07:30 - 09:00)" required>
+                    <input type="text" id="sched-subject" placeholder="Mata pelajaran" required>
+                    <input type="text" id="sched-room" placeholder="Ruang / Catatan">
+                    <button type="submit" class="btn-primary">+ Simpan Jadwal</button>
+                </form>
+
+                <div class="schedule-grid" id="schedule-grid"></div>
+            </section>
+
+            <!-- 4. CATATAN DIGITAL -->
+            <section id="sec-notes" class="page-section fade-in">
+                <div class="section-header">
+                    <h1>📝 Catatan & Rangkuman Materi</h1>
+                </div>
+                <form class="card stack-form" onsubmit="addNote(event)">
+                    <div class="form-row">
+                        <input type="text" id="note-title" placeholder="Judul bab / materi" required>
+                        <input type="text" id="note-subject" placeholder="Mata pelajaran" required>
+                    </div>
+                    <textarea id="note-content" rows="4" placeholder="Tulis poin-poin penting rangkuman materimu di sini..." required></textarea>
+                    <button type="submit" class="btn-primary">Simpan Catatan</button>
+                </form>
+                <div class="notes-grid" id="notes-grid"></div>
+            </section>
+
+            <!-- 5. KUIS INTERAKTIF -->
+            <section id="sec-quiz" class="page-section fade-in">
+                <div class="section-header">
+                    <h1>🧠 Kuis Interaktif Latihan Soal</h1>
+                </div>
+                <div class="card quiz-box">
+                    <div class="quiz-controls">
+                        <label for="quiz-category">Pilih Topik:</label>
+                        <select id="quiz-category" onchange="loadQuiz()">
+                            <option value="matematika">Matematika Dasar & Aljabar</option>
+                            <option value="ipa">IPA Terpadu (Fisika & Biologi)</option>
+                            <option value="bahasa">Bahasa Indonesia & Literasi</option>
+                            <option value="inggris">Bahasa Inggris (Grammar & Vocab)</option>
+                        </select>
+                    </div>
+                    <div id="quiz-container"></div>
+                </div>
+            </section>
+
+            <!-- 6. STUDY TIMER (POMODORO) -->
+            <section id="sec-pomodoro" class="page-section fade-in">
+                <div class="section-header">
+                    <h1>⏱️ Study Timer (Metode Pomodoro)</h1>
+                </div>
+                <div class="card pomodoro-card">
+                    <div class="pomo-modes">
+                        <button class="mode-btn active" onclick="setTimerMode(25, 'Fokus Belajar', this)">Fokus (25m)</button>
+                        <button class="mode-btn" onclick="setTimerMode(5, 'Istirahat Singkat', this)">Istirahat (5m)</button>
+                        <button class="mode-btn" onclick="setTimerMode(15, 'Istirahat Panjang', this)">Rehat Panjang (15m)</button>
+                    </div>
+                    <p id="pomo-status" class="pomo-status">Mode: Fokus Belajar</p>
+                    <div class="timer-display" id="timer-display">25:00</div>
+                    <div class="pomo-actions">
+                        <button class="btn-primary" id="btn-start-timer" onclick="toggleTimer()">Mulai</button>
+                        <button class="btn-secondary" onclick="resetTimer()">Reset</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 7. SUMBER BELAJAR -->
+            <section id="sec-resources" class="page-section fade-in">
+                <div class="section-header">
+                    <h1>📚 Sumber Belajar Terkurasi</h1>
+                </div>
+                <div class="resources-grid">
+                    <div class="card resource-card bg-lavender">
+                        <span class="tag">Resmi Kemendikbud</span>
+                        <h3>Rumah Belajar & Buku Kurikulum Merdeka</h3>
+                        <p>Akses buku teks pelajaran resmi jenjang SMP dan SMA secara gratis dalam format digital.</p>
+                        <a href="https://buku.kemdikbud.go.id" target="_blank" rel="noopener" class="btn-link">Buka Portal Buku →</a>
+                    </div>
+                    <div class="card resource-card bg-blue">
+                        <span class="tag">Matematika & Sains</span>
+                        <h3>Khan Academy Indonesia</h3>
+                        <p>Video pembelajaran interaktif dan latihan bertahap untuk Matematika, Fisika, Kimia, dan Biologi.</p>
+                        <a href="https://id.khanacademy.org" target="_blank" rel="noopener" class="btn-link">Mulai Belajar →</a>
+                    </div>
+                    <div class="card resource-card bg-pink">
+                        <span class="tag">Simulasi Sains</span>
+                        <h3>PhET Interactive Simulations</h3>
+                        <p>Laboratorium virtual interaktif untuk memahami konsep Fisika, Kimia, dan Matematika secara visual.</p>
+                        <a href="https://phet.colorado.edu/in/" target="_blank" rel="noopener" class="btn-link">Coba Simulasi →</a>
+                    </div>
+                    <div class="card resource-card bg-cream">
+                        <span class="tag">Kreativitas & Desain</span>
+                        <h3>Canva untuk Pendidikan</h3>
+                        <p>Buat poster presentasi, mind map, dan infografis tugas sekolah dengan template aesthetic.</p>
+                        <a href="https://www.canva.com/id_id/pendidikan/" target="_blank" rel="noopener" class="btn-link">Eksplor Desain →</a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 8. PROFIL & PENGATURAN -->
+            <section id="sec-settings" class="page-section fade-in">
+                <div class="section-header">
+                    <h1>⚙️ Profil & Pengaturan Akun</h1>
+                </div>
+                <form class="card stack-form max-w-md" onsubmit="saveProfile(event)">
+                    <div class="form-group">
+                        <label>Username Akun</label>
+                        <input type="text" value="{{ user.username }}" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label for="set-name">Nama Panggilan</label>
+                        <input type="text" id="set-name" value="{{ user.display_name }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="set-level">Jenjang Pendidikan</label>
+                        <select id="set-level">
+                            <option value="SMP" {% if user.level == 'SMP' %}selected{% endif %}>SMP / MTs</option>
+                            <option value="SMA" {% if user.level == 'SMA' %}selected{% endif %}>SMA / SMK / MA</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="set-theme">Nuansa Warna Pastel</label>
+                        <select id="set-theme">
+                            <option value="lavender" {% if user.theme == 'lavender' %}selected{% endif %}>Soft Lavender (Default)</option>
+                            <option value="blue" {% if user.theme == 'blue' %}selected{% endif %}>Baby Blue</option>
+                            <option value="pink" {% if user.theme == 'pink' %}selected{% endif %}>Soft Pink</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn-primary">Simpan Perubahan</button>
+                    <p id="settings-feedback" class="success-text hidden">Pengaturan berhasil disimpan!</p>
+                </form>
+            </section>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
